@@ -57,6 +57,6 @@ float4 main(PS_INPUT IN) : COLOR0
     float blendFactor = k_vHDRToneMapParams.x;
     float3 finalColor = lerp(hdrColor, tonemappedColor, blendFactor);
     //finalColor.rgb = renodx::draw::RenderIntermediatePass(finalColor.rgb);
-	//return float4(finalColor, 1.0f);
-    return float4(pow(hdrColor, 2.2), 1.0f);
+	return float4(finalColor, 1.0f);
+    //return float4(pow(hdrColor, 2.2), 1.0f);
 }

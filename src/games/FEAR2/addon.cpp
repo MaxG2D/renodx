@@ -5,7 +5,7 @@
 
 #define ImTextureID ImU64
 
-#define DEBUG_LEVEL_1
+#define DEBUG_LEVEL_0
 
 #include <windows.h>
 
@@ -33,6 +33,7 @@ renodx::mods::shader::CustomShaders custom_shaders = {
 
 ShaderInjectData shader_injection;
 std::vector<renodx::utils::resource::ResourceUpgradeInfo> pending_resource_upgrade_targets;
+HWND primary_d3d9_window = nullptr;
 
 bool OnCopyTextureRegion(
     reshade::api::command_list* cmd_list,
@@ -498,17 +499,36 @@ bool fired_on_init_swapchain = false;
 
 void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
   auto* device = swapchain->get_device();
+  auto* window = static_cast<HWND>(swapchain->get_hwnd());
   auto* swapchain_data = renodx::utils::data::Get<renodx::mods::swapchain::DeviceData>(device);
-  if (resize
+
+  if (device->get_api() == reshade::api::device_api::d3d9 && primary_d3d9_window == nullptr) {
+    primary_d3d9_window = window;
+    if (!resize) {
+      renodx::utils::device_proxy::SetProxyEnabled(false);
+      reshade::log::message(
+      reshade::log::level::info,
+      "[RenoDX] Deferring FEAR2 device proxy until the primary D3D9 swapchain resize.");
+    }
+  }
+
+  const bool is_primary_d3d9_resize =
+      resize
       && device->get_api() == reshade::api::device_api::d3d9
-      && swapchain_data != nullptr
-      && static_cast<HWND>(swapchain->get_hwnd()) == swapchain_data->primary_swapchain_window) {
+      && window == primary_d3d9_window;
+  if (is_primary_d3d9_resize && swapchain_data != nullptr) {
     if (renodx::utils::resource::upgrade::SetUpgradeInfos(
-            device, pending_resource_upgrade_targets)) {
+        device, pending_resource_upgrade_targets)) {
       reshade::log::message(
           reshade::log::level::info,
           "[RenoDX] Activated FEAR2 resource upgrade targets after primary D3D9 swapchain resize.");
     }
+    renodx::mods::swapchain::CheckSwapchainSize(
+    swapchain, device->get_resource_desc(swapchain->get_current_back_buffer()));
+    renodx::utils::device_proxy::SetProxyEnabled(true);
+    reshade::log::message(
+    reshade::log::level::info,
+    "[RenoDX] Enabled FEAR2 device proxy after primary D3D9 swapchain resize.");
     }
 
   if (fired_on_init_swapchain) return;
@@ -549,6 +569,8 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
         renodx::mods::swapchain::expected_constant_buffer_index = 13;
         renodx::mods::swapchain::expected_constant_buffer_space = 50;
         renodx::mods::swapchain::prevent_full_screen = true;
+        // Requires swapchain_v2.hpp changes
+        //renodx::mods::swapchain::force_borderless_fill = true;
         renodx::mods::swapchain::force_screen_tearing = false;
         renodx::mods::swapchain::use_resource_cloning = true;
         //renodx::mods::swapchain::set_color_space = true;
