@@ -5,7 +5,7 @@
 
 #define ImTextureID ImU64
 
-#define DEBUG_LEVEL_0
+#define DEBUG_LEVEL_1
 
 #include <windows.h>
 
@@ -16,57 +16,65 @@
 
 #include <embed/shaders.h>
 
+#include "../../utils/resource.hpp"
 #include "../../mods/shader.hpp"
 #include "../../mods/swapchain.hpp"
 #include "../../utils/settings.hpp"
 #include "./shared.h"
 
+const std::string build_date = __DATE__;
+const std::string build_time = __TIME__;
+
 namespace {
 
-//renodx::mods::shader::CustomShaders custom_shaders = {
-//    __ALL_CUSTOM_SHADERS,
-//};
+renodx::mods::shader::CustomShaders custom_shaders = {
+    __ALL_CUSTOM_SHADERS,
+};
 
 ShaderInjectData shader_injection;
+std::vector<renodx::utils::resource::ResourceUpgradeInfo> pending_resource_upgrade_targets;
 
-#define UpgradeRTVReplaceShader(value)       \
-  {                                          \
-      value,                                 \
-      {                                      \
-          .crc32 = value,                    \
-          .code = __##value,                 \
-          .on_draw = [](auto* cmd_list) {                                                             \
-            auto rtvs = renodx::utils::swapchain::GetRenderTargets(cmd_list);                         \
-            bool changed = false;                                                                     \
-            for (auto rtv : rtvs) {                                                                   \
-              changed = renodx::mods::swapchain::ActivateCloneHotSwap(cmd_list->get_device(), rtv);   \
-            }                                                                                         \
-            if (changed) {                                                                            \
-              renodx::mods::swapchain::FlushDescriptors(cmd_list);                                    \
-              renodx::mods::swapchain::RewriteRenderTargets(cmd_list, rtvs.size(), rtvs.data(), {0}); \
-            }                                                                                         \
-            return true; }, \
-      },                                     \
-  }
+bool OnCopyTextureRegion(
+    reshade::api::command_list* cmd_list,
+    reshade::api::resource source,
+    uint32_t source_subresource,
+    const reshade::api::subresource_box* source_box,
+    reshade::api::resource dest,
+    uint32_t dest_subresource,
+    const reshade::api::subresource_box* dest_box,
+    reshade::api::filter_mode filter) {
+  if (cmd_list->get_device()->get_api() != reshade::api::device_api::d3d9) return false;
 
-#define UpgradeRTVShader(value)              \
-  {                                          \
-      value,                                 \
-      {                                      \
-          .crc32 = value,                    \
-          .on_draw = [](auto* cmd_list) {                                                           \
-            auto rtvs = renodx::utils::swapchain::GetRenderTargets(cmd_list);                       \
-            bool changed = false;                                                                   \
-            for (auto rtv : rtvs) {                                                                 \
-              changed = renodx::mods::swapchain::ActivateCloneHotSwap(cmd_list->get_device(), rtv); \
-            }                                                                                       \
-            if (changed) {                                                                          \
-              renodx::mods::swapchain::FlushDescriptors(cmd_list);                                  \
-              renodx::mods::swapchain::RewriteRenderTargets(cmd_list, rtvs.size(), rtvs.data(), {0});      \
-            }                                                                                       \
-            return true; }, \
-      },                                     \
-  }
+  reshade::api::resource back_buffer_clone = {0u};
+  renodx::utils::resource::GetLiveResourceInfo(source, [&](const renodx::utils::resource::ResourceInfo& info) {
+    if (info.is_swap_chain && info.desc.type == reshade::api::resource_type::surface && info.clone_enabled
+        && info.clone_desc.texture.format == reshade::api::format::r16g16b16a16_float) {
+      back_buffer_clone = info.clone;
+    }
+  });
+  if (back_buffer_clone.handle == 0u) return false;
+
+  bool upgraded_dest = false;
+  renodx::utils::resource::GetLiveResourceInfo(dest, [&](const renodx::utils::resource::ResourceInfo& info) {
+    upgraded_dest = info.upgraded && info.desc.type == reshade::api::resource_type::texture_2d
+                    && info.desc.texture.format == reshade::api::format::r16g16b16a16_float;
+  });
+  if (!upgraded_dest) return false;
+
+  // The distortion pass samples this copy of the scene. D3D9 reports the original backbuffer surface as the source.
+  cmd_list->copy_texture_region(back_buffer_clone, source_subresource, source_box, dest, dest_subresource, dest_box, filter);
+  return true;
+}
+
+void OnPresent(
+    reshade::api::command_queue* queue,
+    reshade::api::swapchain* swapchain,
+    const reshade::api::rect* source_rect,
+    const reshade::api::rect* dest_rect,
+    uint32_t dirty_rect_count,
+    const reshade::api::rect* dirty_rects) {
+  // Reset frame state
+}
 
 float current_settings_mode = 0;
 
@@ -489,6 +497,20 @@ const auto UPGRADE_TYPE_ANY = 3.f;
 bool fired_on_init_swapchain = false;
 
 void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
+  auto* device = swapchain->get_device();
+  auto* swapchain_data = renodx::utils::data::Get<renodx::mods::swapchain::DeviceData>(device);
+  if (resize
+      && device->get_api() == reshade::api::device_api::d3d9
+      && swapchain_data != nullptr
+      && static_cast<HWND>(swapchain->get_hwnd()) == swapchain_data->primary_swapchain_window) {
+    if (renodx::utils::resource::upgrade::SetUpgradeInfos(
+            device, pending_resource_upgrade_targets)) {
+      reshade::log::message(
+          reshade::log::level::info,
+          "[RenoDX] Activated FEAR2 resource upgrade targets after primary D3D9 swapchain resize.");
+    }
+    }
+
   if (fired_on_init_swapchain) return;
   fired_on_init_swapchain = true;
 
@@ -499,20 +521,6 @@ void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
   }
   settings[2]->default_value = peak.value();
   settings[3]->default_value = renodx::utils::swapchain::ComputeReferenceWhite(peak.value());
-}
-
-std::mt19937 random_generator(std::chrono::system_clock::now().time_since_epoch().count());
-float random_range = static_cast<float>(std::mt19937::max() - std::mt19937::min());
-
-void OnPresent(
-    reshade::api::command_queue* queue,
-    reshade::api::swapchain* swapchain,
-    const reshade::api::rect* source_rect,
-    const reshade::api::rect* dest_rect,
-    uint32_t dirty_rect_count,
-    const reshade::api::rect* dirty_rects) {
-  CUSTOM_RANDOM = static_cast<float>(random_generator() + std::mt19937::min()) / random_range;
-  CUSTOM_IS_SWAPCHAIN_WRITE = 0.f;
 }
 
 bool initialized = false;
@@ -540,12 +548,12 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
         renodx::mods::swapchain::expected_constant_buffer_index = 13;
         renodx::mods::swapchain::expected_constant_buffer_space = 50;
-        renodx::mods::swapchain::prevent_full_screen = false;
+        renodx::mods::swapchain::prevent_full_screen = true;
         renodx::mods::swapchain::force_screen_tearing = false;
         renodx::mods::swapchain::use_resource_cloning = true;
         //renodx::mods::swapchain::set_color_space = true;
         renodx::mods::swapchain::use_device_proxy = true;
-        renodx::mods::swapchain::swapchain_proxy_compatibility_mode = true;
+        renodx::mods::swapchain::swapchain_proxy_compatibility_mode = false;
         renodx::mods::swapchain::ignored_window_class_names = {
             "SplashScreenClass",
         };
@@ -570,7 +578,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
           auto* setting = new renodx::utils::settings::Setting{
               .key = "SwapChainForceBorderless",
               .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-              .default_value = 0.f,
+              .default_value = 1.f,
               .label = "Force Borderless",
               .section = "Display Output",
               .tooltip = "Forces fullscreen to be borderless for proper HDR",
@@ -591,7 +599,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
           auto* setting = new renodx::utils::settings::Setting{
               .key = "SwapChainPreventFullscreen",
               .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-              .default_value = 0.f,
+              .default_value = 1.f,
               .label = "Prevent Fullscreen",
               .section = "Display Output",
               .tooltip = "Prevent exclusive fullscreen for proper HDR",
@@ -632,7 +640,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
           renodx::mods::swapchain::use_resize_buffer = setting->GetValue() < 4;
           renodx::mods::swapchain::use_resize_buffer_on_demand = renodx::mods::swapchain::use_resize_buffer;
           renodx::mods::swapchain::set_color_space = !renodx::mods::swapchain::use_resize_buffer;
-          renodx::mods::swapchain::swap_chain_upgrade_targets.push_back({
+          pending_resource_upgrade_targets.push_back({
             .old_format = reshade::api::format::b8g8r8a8_unorm,
             .new_format = reshade::api::format::r16g16b16a16_typeless,
             .aspect_ratio = renodx::mods::swapchain::SwapChainUpgradeTarget::BACK_BUFFER,
@@ -662,7 +670,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
           auto value = setting->GetValue();
           if (value > 0) {
-            renodx::mods::swapchain::swap_chain_upgrade_targets.push_back({
+            pending_resource_upgrade_targets.push_back({
                 .old_format = format,
                 .new_format = reshade::api::format::r16g16b16a16_float,
                 .ignore_size = (value == UPGRADE_TYPE_ANY),
@@ -684,17 +692,19 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
       reshade::register_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
       reshade::register_event<reshade::addon_event::present>(OnPresent);
+      reshade::register_event<reshade::addon_event::copy_texture_region>(OnCopyTextureRegion);
       break;
     case DLL_PROCESS_DETACH:
       reshade::unregister_addon(h_module);
-      reshade::unregister_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
       reshade::unregister_event<reshade::addon_event::present>(OnPresent);
+      reshade::unregister_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
+      reshade::unregister_event<reshade::addon_event::copy_texture_region>(OnCopyTextureRegion);
       break;
   }
 
   renodx::utils::settings::Use(fdw_reason, &settings, &OnPresetOff);
   renodx::mods::swapchain::Use(fdw_reason, &shader_injection);
-  //renodx::mods::shader::Use(fdw_reason, custom_shaders, &shader_injection);
+  renodx::mods::shader::Use(fdw_reason, custom_shaders, &shader_injection);
 
   return TRUE;
 }
