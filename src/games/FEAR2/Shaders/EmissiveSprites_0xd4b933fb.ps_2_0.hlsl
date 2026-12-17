@@ -1,3 +1,6 @@
+#include "../shared.h"
+#include "../FakeHDRGain.hlsl"
+
 // ==========================================
 // GLOBAL PARAMETERS & REGISTERS
 // ==========================================
@@ -16,32 +19,31 @@ struct PS_INPUT {
 float4 main(PS_INPUT IN) : COLOR0 
 {
     const float3 LUMINANCE_WEIGHTS = float3(0.3f, 0.59f, 0.11f);
-
-    // 1. Sample Texture
     // Assembly: texld r0, t1, s0
     float4 surfaceColor = tex2D(sDiffuseMapSampler, IN.uv);
-
-    // 2. Exponential Distance Fog Calculation
-    // Assembly matches the standard game fog formula we saw in the red dot sight shader
+    // Exponential Distance Fog Calculation
     float distancePastFogStart = max(0.0f, IN.depth.w - k_vFogParameters.x);
     float fogFactor = saturate(distancePastFogStart * k_vFogParameters.y);
     float fogDensity = pow(fogFactor, k_vFogParameters.w);
     float fogVisibility = 1.0f - (fogDensity * k_vFogParameters.z);
-
-    // 3. Combine Surface Color with Vertex Lighting and Interpolators
-    // Assembly: 
+    // Combine Surface Color with Vertex Lighting and Interpolators
+    // Assembly:
     //   mul r0, r0, v0
     //   mul r0, r0, t4
-    float4 combinedColor = surfaceColor * IN.color * IN.extra * 2;
+    float4 combinedColor = float4(
+        FakeHDRGain::ApplyFakeHDRGain(surfaceColor.xyz * IN.color.rgb * IN.extra.rgb,
+                                      CUSTOM_SPRITES_GLOW * 10,
+                                      CUSTOM_SPRITES_GLOW_CONTRAST,
+                                      CUSTOM_SPRITES_GLOW_SATURATION),
+                                      surfaceColor.w);
 
-    // 4. Apply Fog and Premultiply RGB by Alpha
+    // Apply Fog and Premultiply RGB by Alpha
     // Assembly: 
     //   mul r0.xyz, r1.x, r0 (Apply fog visibility)
     //   mul r0.xyz, r0.w, r0 (Scale RGB by Alpha)
     float3 finalRGB = combinedColor.rgb * fogVisibility;
     finalRGB *= combinedColor.a; // Emissive boost scaling via alpha
-
-    // 5. Pack HDR Luminance into Alpha Channel
+    // Pack HDR Luminance into Alpha Channel
     // Assembly: 
     //   dp3 r1.x, r0, c4      (Extract luminance of final RGB)
     //   mul r1.x, r1.x, c2.x  (Scale by HDR Range)
@@ -49,6 +51,6 @@ float4 main(PS_INPUT IN) : COLOR0
     float luminance = dot(finalRGB, LUMINANCE_WEIGHTS);
     float hdrIntensity = luminance * k_vHDRRangeAndExposure.x * k_fHDRScale;
 
-    // 6. Output Color with Packed HDR Alpha
+    // Output Color with Packed HDR Alpha
     return float4(finalRGB, hdrIntensity);
 }

@@ -397,24 +397,32 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode >= 2; },
     },
     new renodx::utils::settings::Setting{
-        .key = "FxBloomImprove",
-        .binding = &shader_injection.Custom_Bloom_Improve,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
-        .label = "Improved Bloom rendering",
+        .key = "FxSpritesGlow",
+        .binding = &shader_injection.Custom_Sprites_Glow,
+        .default_value = 50.f,
+        .label = "Improved Sprites Glow",
         .section = "Effects",
-        .tooltip = "Improves bloom quality by changing the rendering order in the output shader.",
-        .labels = {"Disable bloom improvements", "Enable bloom improvements"},
-        .max = 1.f,
-        .parse = [](float value) { return value; },
+        .tooltip = "Enables improved glow for emissive sprites.",
+        .max = 100.f,
+        .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
-        .key = "FxBloomAmount",
-        .binding = &shader_injection.Custom_Bloom_Amount,
+        .key = "FxSpritesGlowContrast",
+        .binding = &shader_injection.Custom_Sprites_Glow_Contrast,
         .default_value = 50.f,
-        .label = "Bloom Amount",
+        .label = "Improved Sprites Glow Contrast",
         .section = "Effects",
-        .tooltip = "Adjusts bloom amount.",
+        .tooltip = "Controls the contrast of the improved glow for emissive sprites.",
+        .max = 100.f,
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "FxSpritesGlowSaturation",
+        .binding = &shader_injection.Custom_Sprites_Glow_Saturation,
+        .default_value = 50.f,
+        .label = "Improved Sprites Glow Saturation",
+        .section = "Effects",
+        .tooltip = "Controls the saturation of the improved glow for emissive sprites.",
         .max = 100.f,
         .parse = [](float value) { return value * 0.02f; },
     },
@@ -434,8 +442,10 @@ renodx::utils::settings::Settings settings = {
         renodx::utils::settings::UpdateSetting("colorGradeContrast", 50.f);
         renodx::utils::settings::UpdateSetting("colorGradeSaturation", 50.f);
         renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
-        renodx::utils::settings::UpdateSetting("FxBloomImprove", 0);
-        renodx::utils::settings::UpdateSetting("FxBloomThreshold", 50.f); },
+        renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
+        renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
+        renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
+        },
     },
     new renodx::utils::settings::Setting{
     .value_type = renodx::utils::settings::SettingValueType::BUTTON,
@@ -453,8 +463,10 @@ renodx::utils::settings::Settings settings = {
         renodx::utils::settings::UpdateSetting("colorGradeContrast", 50.f);
         renodx::utils::settings::UpdateSetting("colorGradeSaturation", 50.f);
         renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
-        renodx::utils::settings::UpdateSetting("FxBloomImprove", 1);
-        renodx::utils::settings::UpdateSetting("FxBloomThreshold", 50.f); },
+        renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
+        renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
+        renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
+        },
     },
 };
 
@@ -486,14 +498,10 @@ void OnPresetOff() {
      renodx::utils::settings::UpdateSetting("colorGradeContrast", 50.f);
      renodx::utils::settings::UpdateSetting("colorGradeSaturation", 50.f);
      renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
-     renodx::utils::settings::UpdateSetting("FxBloomImprove", 0);
-     renodx::utils::settings::UpdateSetting("FxBloomThreshold", 50.f);  
+     renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
+     renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
+     renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
 }
-
-const auto UPGRADE_TYPE_NONE = 0.f;
-const auto UPGRADE_TYPE_OUTPUT_SIZE = 1.f;
-const auto UPGRADE_TYPE_OUTPUT_RATIO = 2.f;
-const auto UPGRADE_TYPE_ANY = 3.f;
 
 bool fired_on_init_swapchain = false;
 
@@ -556,7 +564,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       if (!reshade::register_addon(h_module)) return FALSE;
 
       if (!initialized) {
-        // while (!IsDebuggerPresent()) Sleep(100);
+
         renodx::mods::swapchain::ignored_window_class_names = {
             "SplashScreenClass",
         };
@@ -564,21 +572,19 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
         renodx::mods::shader::expected_constant_buffer_space = 50;
         renodx::mods::shader::expected_constant_buffer_index = 13;
         renodx::mods::shader::allow_multiple_push_constants = true;
-        renodx::mods::shader::constant_buffer_offset = 50 * 4;
+        renodx::mods::shader::constant_buffer_offset = 7 * 4;
 
         renodx::mods::swapchain::expected_constant_buffer_index = 13;
         renodx::mods::swapchain::expected_constant_buffer_space = 50;
+        renodx::mods::swapchain::force_borderless = true;
         renodx::mods::swapchain::prevent_full_screen = true;
         // Requires swapchain_v2.hpp changes
-        //renodx::mods::swapchain::force_borderless_fill = true;
+        renodx::mods::swapchain::force_borderless_fill = true;
         renodx::mods::swapchain::force_screen_tearing = false;
         renodx::mods::swapchain::use_resource_cloning = true;
         //renodx::mods::swapchain::set_color_space = true;
         renodx::mods::swapchain::use_device_proxy = true;
         renodx::mods::swapchain::swapchain_proxy_compatibility_mode = false;
-        renodx::mods::swapchain::ignored_window_class_names = {
-            "SplashScreenClass",
-        };
         renodx::mods::swapchain::swap_chain_proxy_shaders = {
             {
                 reshade::api::device_api::d3d11,
@@ -595,48 +601,6 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
                 },
             },
         };
-
-        {
-          auto* setting = new renodx::utils::settings::Setting{
-              .key = "SwapChainForceBorderless",
-              .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-              .default_value = 1.f,
-              .label = "Force Borderless",
-              .section = "Display Output",
-              .tooltip = "Forces fullscreen to be borderless for proper HDR",
-              .labels = {
-                  "Disabled",
-                  "Enabled",
-              },
-              .on_change_value = [](float previous, float current) { renodx::mods::swapchain::force_borderless = (current == 1.f); },
-              .is_global = true,
-              .is_visible = []() { return current_settings_mode >= 2; },
-          };
-          renodx::utils::settings::LoadSetting(renodx::utils::settings::global_name, setting);
-          renodx::mods::swapchain::force_borderless = (setting->GetValue() == 1.f);
-          settings.push_back(setting);
-        }
-
-        {
-          auto* setting = new renodx::utils::settings::Setting{
-              .key = "SwapChainPreventFullscreen",
-              .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-              .default_value = 1.f,
-              .label = "Prevent Fullscreen",
-              .section = "Display Output",
-              .tooltip = "Prevent exclusive fullscreen for proper HDR",
-              .labels = {
-                  "Disabled",
-                  "Enabled",
-              },
-              .on_change_value = [](float previous, float current) { renodx::mods::swapchain::prevent_full_screen = (current == 1.f); },
-              .is_global = true,
-              .is_visible = []() { return current_settings_mode >= 2; },
-          };
-          renodx::utils::settings::LoadSetting(renodx::utils::settings::global_name, setting);
-          renodx::mods::swapchain::prevent_full_screen = (setting->GetValue() == 1.f);
-          settings.push_back(setting);
-        }
 
         {
           auto* setting = new renodx::utils::settings::Setting{
@@ -665,48 +629,26 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
           pending_resource_upgrade_targets.push_back({
             .old_format = reshade::api::format::b8g8r8a8_unorm,
             .new_format = reshade::api::format::r16g16b16a16_typeless,
-            .aspect_ratio = renodx::mods::swapchain::SwapChainUpgradeTarget::BACK_BUFFER,
+            .aspect_ratio = static_cast<float>(renodx::mods::swapchain::SwapChainUpgradeTarget::BACK_BUFFER),
           });
           shader_injection.swap_chain_encoding_color_space = is_hdr10 ? 1.f : 0.f;
           settings.push_back(setting);
         }
 
         for (const auto& [key, format] : UPGRADE_TARGETS) {
-          auto* setting = new renodx::utils::settings::Setting{
-              .key = "Upgrade_" + key,
-              .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-              .default_value = 1.f,
-              .label = key,
-              .section = "Resource Upgrades",
-              .labels = {
-                  "Off",
-                  "Output size",
-                  "Output ratio",
-                  "Any size",
-              },
-              .is_global = true,
-              .is_visible = []() { return settings[0]->GetValue() >= 2; },
-          };
-          renodx::utils::settings::LoadSetting(renodx::utils::settings::global_name, setting);
-          settings.push_back(setting);
-
-          auto value = setting->GetValue();
-          if (value > 0) {
-            pending_resource_upgrade_targets.push_back({
-                .old_format = format,
-                .new_format = reshade::api::format::r16g16b16a16_float,
-                .ignore_size = (value == UPGRADE_TYPE_ANY),
-                .use_resource_view_cloning = true,
-                .aspect_ratio = static_cast<float>((value == UPGRADE_TYPE_OUTPUT_RATIO)
-                                                       ? renodx::mods::swapchain::SwapChainUpgradeTarget::BACK_BUFFER
-                                                       : renodx::mods::swapchain::SwapChainUpgradeTarget::ANY),
-                .usage_include = reshade::api::resource_usage::render_target,
-            });
-            std::stringstream s;
-            s << "Applying user resource upgrade for ";
-            s << format << ": " << value;
-            reshade::log::message(reshade::log::level::info, s.str().c_str());
-          }
+          const bool is_b8g8r8a8 = key.starts_with("B8G8R8A8_");
+          pending_resource_upgrade_targets.push_back({
+              .old_format = format,
+              .new_format = reshade::api::format::r16g16b16a16_float,
+              .ignore_size = is_b8g8r8a8,
+              .use_resource_view_cloning = true,
+              .aspect_ratio = static_cast<float>(renodx::mods::swapchain::SwapChainUpgradeTarget::BACK_BUFFER),
+              .usage_include = reshade::api::resource_usage::render_target,
+          });
+          std::stringstream s;
+          s << "Applying FEAR2 resource upgrade for ";
+          s << format << ": " << (is_b8g8r8a8 ? "any size" : "output ratio");
+          reshade::log::message(reshade::log::level::info, s.str().c_str());
         }
 
         initialized = true;

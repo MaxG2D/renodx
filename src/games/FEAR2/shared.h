@@ -1,39 +1,6 @@
 #ifndef SRC_TEMPLATE_SHARED_H_
 #define SRC_TEMPLATE_SHARED_H_
 
-// #define RENODX_PEAK_WHITE_NITS                 1000.f
-// #define RENODX_DIFFUSE_WHITE_NITS              renodx::color::bt2408::REFERENCE_WHITE
-// #define RENODX_GRAPHICS_WHITE_NITS             renodx::color::bt2408::GRAPHICS_WHITE
-// #define RENODX_COLOR_GRADE_STRENGTH            1.f
-// #define RENODX_TONE_MAP_TYPE                   TONE_MAP_TYPE_RENO_DRT
-// #define RENODX_TONE_MAP_EXPOSURE               1.f
-// #define RENODX_TONE_MAP_HIGHLIGHTS             1.f
-// #define RENODX_TONE_MAP_SHADOWS                1.f
-// #define RENODX_TONE_MAP_CONTRAST               1.f
-// #define RENODX_TONE_MAP_SATURATION             1.f
-// #define RENODX_TONE_MAP_HIGHLIGHT_SATURATION   1.f
-// #define RENODX_TONE_MAP_BLOWOUT                0
-// #define RENODX_TONE_MAP_FLARE                  0
-// #define RENODX_TONE_MAP_HUE_CORRECTION         1.f
-// #define RENODX_TONE_MAP_HUE_SHIFT              0
-// #define RENODX_TONE_MAP_WORKING_COLOR_SPACE    color::convert::COLOR_SPACE_BT709
-// #define RENODX_TONE_MAP_CLAMP_COLOR_SPACE      color::convert::COLOR_SPACE_NONE
-// #define RENODX_TONE_MAP_CLAMP_PEAK             color::convert::COLOR_SPACE_BT709
-// #define RENODX_TONE_MAP_HUE_PROCESSOR          HUE_PROCESSOR_OKLAB
-// #define RENODX_TONE_MAP_PER_CHANNEL            0
-// #define RENODX_GAMMA_CORRECTION                GAMMA_CORRECTION_GAMMA_2_2
-// #define RENODX_INTERMEDIATE_SCALING            (RENODX_DIFFUSE_WHITE_NITS / RENODX_GRAPHICS_WHITE_NITS)
-// #define RENODX_INTERMEDIATE_ENCODING           (RENODX_GAMMA_CORRECTION + 1.f)
-// #define RENODX_INTERMEDIATE_COLOR_SPACE        color::convert::COLOR_SPACE_BT709
-// #define RENODX_SWAP_CHAIN_DECODING             RENODX_INTERMEDIATE_ENCODING
-// #define RENODX_SWAP_CHAIN_DECODING_COLOR_SPACE RENODX_INTERMEDIATE_COLOR_SPACE
-// #define RENODX_SWAP_CHAIN_CUSTOM_COLOR_SPACE   COLOR_SPACE_CUSTOM_BT709D65
-// #define RENODX_SWAP_CHAIN_SCALING_NITS         RENODX_GRAPHICS_WHITE_NITS
-// #define RENODX_SWAP_CHAIN_CLAMP_NITS           RENODX_PEAK_WHITE_NITS
-// #define RENODX_SWAP_CHAIN_CLAMP_COLOR_SPACE    color::convert::COLOR_SPACE_UNKNOWN
-// #define RENODX_SWAP_CHAIN_ENCODING             ENCODING_SCRGB
-// #define RENODX_SWAP_CHAIN_ENCODING_COLOR_SPACE color::convert::COLOR_SPACE_BT709
-
 // Must be 32bit aligned
 // Should be 4x32
 struct ShaderInjectData {
@@ -74,15 +41,20 @@ struct ShaderInjectData {
 
   float swap_chain_encoding;
   float swap_chain_encoding_color_space;
-  float Custom_Bloom_Improve;
-  float Custom_Bloom_Amount;
+  float Custom_Sprites_Glow;
+  float Custom_Sprites_Glow_Contrast;
 
+  float Custom_Sprites_Glow_Saturation;
+
+  float reserved_0;
+  float reserved_1;
+  float reserved_2;
 };
 
 #ifndef __cplusplus
-#if (__SHADER_TARGET_MAJOR == 3)
+#if (__SHADER_TARGET_MAJOR == 2) || (__SHADER_TARGET_MAJOR == 3)
 
-float4 shader_injection[13] : register(c150);
+float4 shader_injection[9] : register(c7);
 
 #define RENODX_PEAK_WHITE_NITS               shader_injection[0][0]
 #define RENODX_DIFFUSE_WHITE_NITS            shader_injection[0][1]
@@ -105,17 +77,17 @@ float4 shader_injection[13] : register(c150);
 #define RENODX_TONE_MAP_HUE_PROCESSOR        shader_injection[4][2]
 #define RENODX_TONE_MAP_PER_CHANNEL          shader_injection[4][3]
 #define RENODX_GAMMA_CORRECTION              shader_injection[5][0]
-// #define RENODX_INTERMEDIATE_SCALING            shader_injection[5][1]
-#define RENODX_INTERMEDIATE_ENCODING           shader_injection[5][2]
-#define RENODX_INTERMEDIATE_COLOR_SPACE        shader_injection[5][3]
-#define RENODX_SWAP_CHAIN_DECODING             shader_injection[6][0]
-#define RENODX_SWAP_CHAIN_GAMMA_CORRECTION     shader_injection[6][1]
-#define RENODX_SWAP_CHAIN_CLAMP_COLOR_SPACE    shader_injection[6][2]
-#define RENODX_SWAP_CHAIN_CUSTOM_COLOR_SPACE   shader_injection[6][3]
-#define RENODX_SWAP_CHAIN_ENCODING             shader_injection[7][0]
+#define RENODX_INTERMEDIATE_ENCODING          shader_injection[5][2]
+#define RENODX_INTERMEDIATE_COLOR_SPACE       shader_injection[5][3]
+#define RENODX_SWAP_CHAIN_DECODING            shader_injection[6][0]
+#define RENODX_SWAP_CHAIN_GAMMA_CORRECTION    shader_injection[6][1]
+#define RENODX_SWAP_CHAIN_CUSTOM_COLOR_SPACE  shader_injection[6][2]
+#define RENODX_SWAP_CHAIN_CLAMP_COLOR_SPACE   shader_injection[6][3]
+#define RENODX_SWAP_CHAIN_ENCODING            shader_injection[7][0]
 #define RENODX_SWAP_CHAIN_ENCODING_COLOR_SPACE shader_injection[7][1]
-#define Custom_Bloom_Improve                   shader_injection[7][2]
-#define Custom_Bloom_Amount                    shader_injection[7][3]
+#define CUSTOM_SPRITES_GLOW                   shader_injection[7][2]
+#define CUSTOM_SPRITES_GLOW_CONTRAST          shader_injection[7][3]
+#define CUSTOM_SPRITES_GLOW_SATURATION        shader_injection[8][0]
 
 
 #define RENODX_RENO_DRT_TONE_MAP_METHOD renodx::tonemap::renodrt::config::tone_map_method::REINHARD
@@ -158,8 +130,9 @@ cbuffer shader_injection : register(b13) {
 #define RENODX_SWAP_CHAIN_ENCODING             shader_injection.swap_chain_encoding
 #define RENODX_SWAP_CHAIN_ENCODING_COLOR_SPACE shader_injection.swap_chain_encoding_color_space
 #define RENODX_RENO_DRT_TONE_MAP_METHOD        renodx::tonemap::renodrt::config::tone_map_method::REINHARD
-#define Custom_Bloom_Improve                   shader_injection.Custom_Bloom_Improve
-#define Custom_Bloom_Amount                    shader_injection.Custom_Bloom_Amount
+#define CUSTOM_SPRITES_GLOW                    shader_injection.Custom_Sprites_Glow
+#define CUSTOM_SPRITES_GLOW_CONTRAST           shader_injection.Custom_Sprites_Glow_Contrast
+#define CUSTOM_SPRITES_GLOW_SATURATION         shader_injection.Custom_Sprites_Glow_Saturation
 
 #endif
 

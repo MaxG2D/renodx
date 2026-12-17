@@ -18,13 +18,10 @@ struct PS_INPUT {
 //-----------------------------------------------------------------------------
 float4 main(PS_INPUT IN) : COLOR0
 {
-    // 1. Sample the source texture at four adjacent quarter-pixel offsets
     float4 sample0 = tex2D(sSourceScreenSampler, IN.uv0);
     float4 sample1 = tex2D(sSourceScreenSampler, IN.uv1);
     float4 sample2 = tex2D(sSourceScreenSampler, IN.uv2);
     float4 sample3 = tex2D(sSourceScreenSampler, IN.uv3);
-
-    // 2. Accumulate all four samples and multiply by 0.25 (to get the arithmetic mean / box average)
     float4 finalColor = min(sample0 + sample1 + sample2 + sample3, 8) * 0.25;
 
     return finalColor;
