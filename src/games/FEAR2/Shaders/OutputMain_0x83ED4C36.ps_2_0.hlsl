@@ -42,7 +42,7 @@ float4 main(PS_INPUT IN) : COLOR0
 
     // Exponential tonemapping from the original shader.
     float exposure = k_vHDRToneMapParams.z;
-    float3 exposedColor = max(1.0f - exp(-hdrColor * exposure), 0.0f);
+    float3 exposedColor = 1.0f - exp(-hdrColor * exposure);
     
     // Scale the exposed color
 	float3 tonemappedColor = exposedColor * k_vHDRToneMapParams.y;
@@ -53,17 +53,18 @@ float4 main(PS_INPUT IN) : COLOR0
     float blendFactor = k_vHDRToneMapParams.x;
     float3 finalColor = lerp(hdrColor, tonemappedColor, blendFactor);
     float mode_is_custom = step(0.5f, RENODX_TONE_MAP_TYPE);
-    float mode_is_reinhard = step(1.5f, RENODX_TONE_MAP_TYPE);
+    float mode_is_filmic = step(1.5f, RENODX_TONE_MAP_TYPE);
     float3 outputColor = lerp(saturate(finalColor), hdrColor, mode_is_custom);
     outputColor = lerp(
         outputColor,
-        Fear2PseudoRenoDRT::Reinhard(
+        Fear2PseudoRenoDRT::Filmic(
             hdrColor,
             RENODX_PEAK_WHITE_NITS,
             RENODX_DIFFUSE_WHITE_NITS,
-            RENODX_TONE_MAP_HUE_SHIFT),
-        mode_is_reinhard);
-    outputColor *= max(RENODX_DIFFUSE_WHITE_NITS, 1.0f) / max(RENODX_GRAPHICS_WHITE_NITS, 1.0f);
+            RENODX_TONE_MAP_HUE_SHIFT,
+            RENODX_TONE_MAP_BLOWOUT),
+        mode_is_filmic);
+    outputColor *= RENODX_DIFFUSE_WHITE_NITS / RENODX_GRAPHICS_WHITE_NITS;
 	return float4(outputColor, 1.0f);
     //return float4(pow(hdrColor, 2.2), 1.0f);
 }

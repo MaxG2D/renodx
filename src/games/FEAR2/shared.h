@@ -12,11 +12,12 @@ struct ShaderInjectData {
 
   float tone_map_type;
   float tone_map_blowout;
-  float tone_map_hue_correction;
+  // Retain these slots so shader-injection offsets remain stable.
+  float reserved_tone_map_hue_correction;
   float tone_map_hue_shift;
 
-  float tone_map_hue_processor;
-  float tone_map_per_channel;
+  float reserved_tone_map_hue_processor;
+  float reserved_tone_map_per_channel;
   float gamma_correction;
   float intermediate_encoding;
 
@@ -72,10 +73,10 @@ float4 shader_injection[9] : register(c7);
 #define RENODX_COLOR_GRADE_STRENGTH          shader_injection[0][3]
 #define RENODX_TONE_MAP_TYPE                 shader_injection[1][0]
 #define RENODX_TONE_MAP_BLOWOUT              shader_injection[1][1]
-#define RENODX_TONE_MAP_HUE_CORRECTION       shader_injection[1][2]
+#define RENODX_TONE_MAP_HUE_CORRECTION       1.0f
 #define RENODX_TONE_MAP_HUE_SHIFT            shader_injection[1][3]
-#define RENODX_TONE_MAP_HUE_PROCESSOR        shader_injection[2][0]
-#define RENODX_TONE_MAP_PER_CHANNEL          shader_injection[2][1]
+#define RENODX_TONE_MAP_HUE_PROCESSOR        0.0f
+#define RENODX_TONE_MAP_PER_CHANNEL          0.0f
 #define RENODX_GAMMA_CORRECTION              shader_injection[2][2]
 #define RENODX_INTERMEDIATE_ENCODING          shader_injection[2][3]
 #define RENODX_INTERMEDIATE_COLOR_SPACE       shader_injection[3][0]
@@ -122,9 +123,9 @@ cbuffer shader_injection : register(b13) {
 #define RENODX_COLOR_GRADE_STRENGTH            shader_injection.color_grade_strength
 #define RENODX_TONE_MAP_TYPE                   shader_injection.tone_map_type
 #define RENODX_GAMMA_CORRECTION                shader_injection.gamma_correction
-#define RENODX_TONE_MAP_PER_CHANNEL            shader_injection.tone_map_per_channel
-#define RENODX_TONE_MAP_HUE_PROCESSOR          shader_injection.tone_map_hue_processor
-#define RENODX_TONE_MAP_HUE_CORRECTION         shader_injection.tone_map_hue_correction
+#define RENODX_TONE_MAP_PER_CHANNEL            0.0f
+#define RENODX_TONE_MAP_HUE_PROCESSOR          0.0f
+#define RENODX_TONE_MAP_HUE_CORRECTION         1.0f
 #define RENODX_TONE_MAP_HUE_SHIFT              shader_injection.tone_map_hue_shift
 #define RENODX_TONE_MAP_BLOWOUT                shader_injection.tone_map_blowout
 #define RENODX_INTERMEDIATE_ENCODING           shader_injection.intermediate_encoding

@@ -12,6 +12,7 @@ namespace FakeHDRGain {
     float colorMax = max(max(color.r, color.g), max(color.b, EPSILON));
     float colorMin = max(min(min(color.r, color.g), color.b), EPSILON);
     float gainMask = 1.0 - exp(-(colorMax * colorMin) / max(threshold, EPSILON));
+    gainMask *= gainMask;
     float finalMask = (intensity >= 0.0) ? gainMask : (1.0 - gainMask);
     float gain = 1.0 + intensity * finalMask;
     float gainInfluence = saturate(intensity);
