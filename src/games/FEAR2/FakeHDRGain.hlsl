@@ -2,7 +2,11 @@ namespace FakeHDRGain {
   static const float EPSILON = 1e-6;
 
   float3 ApplyFakeHDRGain(float3 color, float gainScale, float threshold, float saturationMultiplier) {
-    float intensity = gainScale - 1.0;
+    // Keep 1.0 neutral and reach 4096 at the top of the 0-2 control range.
+    float gainScaleSquared = gainScale * gainScale;
+    float gainScaleFourth = gainScaleSquared * gainScaleSquared;
+    float gainScaleEighth = gainScaleFourth * gainScaleFourth;
+    float intensity = gainScaleEighth * gainScaleFourth - 1.0;
 
     // max/min mask: high only when all channels are bright
     float colorMax = max(max(color.r, color.g), max(color.b, EPSILON));
@@ -12,9 +16,8 @@ namespace FakeHDRGain {
     float gain = 1.0 + intensity * finalMask;
     float gainInfluence = saturate(intensity);
     float luminanceInput = dot(float3(0.2126, 0.7152, 0.0722), color.rgb);
-    // Chroma magnitude cancels in the ratio except for epsilon-sized neutral colors.
-    float saturationInfluence = gainInfluence * (1.0 - rcp(max(gain, 1.0)));
-    float chromaScale = gain * lerp(saturationMultiplier, 1.0, saturationInfluence);
+    float saturationScale = (gain > 1.0) ? saturationMultiplier : 1.0;
+    float chromaScale = gain * saturationScale;
     float3 result = color * chromaScale + luminanceInput * (gain - chromaScale);
 
     // Soft HDR compression of the part above 1.0

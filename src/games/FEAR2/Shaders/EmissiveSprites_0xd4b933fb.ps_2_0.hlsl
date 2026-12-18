@@ -32,10 +32,10 @@ float4 main(PS_INPUT IN) : COLOR0
     //   mul r0, r0, t4
     float4 combinedColor = float4(
         FakeHDRGain::ApplyFakeHDRGain(surfaceColor.xyz * IN.color.rgb * IN.extra.rgb,
-                                      CUSTOM_SPRITES_GLOW * 10,
+                                      CUSTOM_SPRITES_GLOW,
                                       CUSTOM_SPRITES_GLOW_CONTRAST,
                                       CUSTOM_SPRITES_GLOW_SATURATION),
-                                      surfaceColor.w);
+                                      surfaceColor.w * IN.color.a * IN.extra.a);
 
     // Apply Fog and Premultiply RGB by Alpha
     // Assembly: 

@@ -157,17 +157,6 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode >= 2; },
     },
     new renodx::utils::settings::Setting{
-        .key = "ToneMapWorkingColorSpace",
-        .binding = &shader_injection.tone_map_working_color_space,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 1.f,
-        .label = "Working Color Space",
-        .section = "Tone Mapping",
-        .labels = {"BT709", "BT2020", "AP1"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-    },
-    new renodx::utils::settings::Setting{
         .key = "ToneMapHueProcessor",
         .binding = &shader_injection.tone_map_hue_processor,
         .value_type = renodx::utils::settings::SettingValueType::INTEGER,
@@ -206,92 +195,6 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode >= 1; },
     },
     new renodx::utils::settings::Setting{
-        .key = "ToneMapClampColorSpace",
-        .binding = &shader_injection.tone_map_clamp_color_space,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 2.f,
-        .label = "Clamp Color Space",
-        .section = "Tone Mapping",
-        .tooltip = "Hue-shift emulation strength.",
-        .labels = {"None", "BT709", "BT2020", "AP1"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .parse = [](float value) { return value - 1.f; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ToneMapClampPeak",
-        .binding = &shader_injection.tone_map_clamp_peak,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 2.f,
-        .label = "Clamp Peak",
-        .section = "Tone Mapping",
-        .tooltip = "Hue-shift emulation strength.",
-        .labels = {"None", "BT709", "BT2020", "AP1"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .parse = [](float value) { return value - 1.f; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeExposure",
-        .binding = &shader_injection.tone_map_exposure,
-        .default_value = 1.f,
-        .label = "Exposure",
-        .section = "Color Grading",
-        .max = 2.f,
-        .format = "%.2f",
-        .is_visible = []() { return current_settings_mode >= 1; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeHighlights",
-        .binding = &shader_injection.tone_map_highlights,
-        .default_value = 50.f,
-        .label = "Highlights",
-        .section = "Color Grading",
-        .max = 100.f,
-        .parse = [](float value) { return value * 0.02f; },
-        .is_visible = []() { return current_settings_mode >= 1; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeShadows",
-        .binding = &shader_injection.tone_map_shadows,
-        .default_value = 50.f,
-        .label = "Shadows",
-        .section = "Color Grading",
-        .max = 100.f,
-        .parse = [](float value) { return value * 0.02f; },
-        .is_visible = []() { return current_settings_mode >= 1; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeContrast",
-        .binding = &shader_injection.tone_map_contrast,
-        .default_value = 50.f,
-        .label = "Contrast",
-        .section = "Color Grading",
-        .max = 100.f,
-        .parse = [](float value) { return value * 0.02f; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeSaturation",
-        .binding = &shader_injection.tone_map_saturation,
-        .default_value = 50.f,
-        .label = "Saturation",
-        .section = "Color Grading",
-        .max = 100.f,
-        .parse = [](float value) { return value * 0.02f; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeHighlightSaturation",
-        .binding = &shader_injection.tone_map_highlight_saturation,
-        .default_value = 50.f,
-        .label = "Highlight Saturation",
-        .section = "Color Grading",
-        .tooltip = "Adds or removes highlight color.",
-        .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .parse = [](float value) { return value * 0.02f; },
-        .is_visible = []() { return current_settings_mode >= 1; },
-    },
-    new renodx::utils::settings::Setting{
         .key = "ColorGradeBlowout",
         .binding = &shader_injection.tone_map_blowout,
         .default_value = 0.f,
@@ -300,17 +203,6 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Controls highlight desaturation due to overexposure.",
         .max = 100.f,
         .parse = [](float value) { return value * 0.01f; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ColorGradeFlare",
-        .binding = &shader_injection.tone_map_flare,
-        .default_value = 0.f,
-        .label = "Flare",
-        .section = "Color Grading",
-        .tooltip = "Flare/Glare Compensation",
-        .max = 100.f,
-        .is_enabled = []() { return shader_injection.tone_map_type == 3; },
-        .parse = [](float value) { return value * 0.02f; },
     },
     new renodx::utils::settings::Setting{
         .key = "ColorGradeScene",
@@ -322,27 +214,6 @@ renodx::utils::settings::Settings settings = {
         .max = 100.f,
         .is_enabled = []() { return shader_injection.tone_map_type > 0; },
         .parse = [](float value) { return value * 0.01f; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "SwapChainCustomColorSpace",
-        .binding = &shader_injection.swap_chain_custom_color_space,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
-        .label = "Custom Color Space",
-        .section = "Display Output",
-        .tooltip = "Selects output color space"
-                   "\nUS Modern for BT.709 D65."
-                   "\nJPN Modern for BT.709 D93."
-                   "\nUS CRT for BT.601 (NTSC-U)."
-                   "\nJPN CRT for BT.601 ARIB-TR-B9 D93 (NTSC-J)."
-                   "\nDefault: US CRT",
-        .labels = {
-            "US Modern",
-            "JPN Modern",
-            "US CRT",
-            "JPN CRT",
-        },
-        .is_visible = []() { return settings[0]->GetValue() >= 1; },
     },
     new renodx::utils::settings::Setting{
         .key = "IntermediateDecoding",
@@ -385,24 +256,12 @@ renodx::utils::settings::Settings settings = {
         //.is_visible = []() { return false; }, // It needs to be set explicitly for non-vanilla tonemappers only, so it's hidden for users.
     },
     new renodx::utils::settings::Setting{
-        .key = "SwapChainClampColorSpace",
-        .binding = &shader_injection.swap_chain_clamp_color_space,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 2.f,
-        .label = "Clamp Color Space",
-        .section = "Display Output",
-        .labels = {"None", "BT709", "BT2020", "AP1"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .parse = [](float value) { return value - 1.f; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-    },
-    new renodx::utils::settings::Setting{
         .key = "FxSpritesGlow",
         .binding = &shader_injection.Custom_Sprites_Glow,
         .default_value = 50.f,
-        .label = "Improved Sprites Glow",
+        .label = "Sprites Glow",
         .section = "Effects",
-        .tooltip = "Enables improved glow for emissive sprites.",
+        .tooltip = "Increase or decrease glow for emissive sprites.",
         .max = 100.f,
         .parse = [](float value) { return value * 0.02f; },
     },
@@ -410,9 +269,9 @@ renodx::utils::settings::Settings settings = {
         .key = "FxSpritesGlowContrast",
         .binding = &shader_injection.Custom_Sprites_Glow_Contrast,
         .default_value = 50.f,
-        .label = "Improved Sprites Glow Contrast",
+        .label = "Sprites Glow Contrast",
         .section = "Effects",
-        .tooltip = "Controls the contrast of the improved glow for emissive sprites.",
+        .tooltip = "Controls the contrast of the modified glow for emissive sprites.",
         .max = 100.f,
         .parse = [](float value) { return value * 0.02f; },
     },
@@ -420,9 +279,39 @@ renodx::utils::settings::Settings settings = {
         .key = "FxSpritesGlowSaturation",
         .binding = &shader_injection.Custom_Sprites_Glow_Saturation,
         .default_value = 50.f,
-        .label = "Improved Sprites Glow Saturation",
+        .label = "Sprites Glow Saturation",
         .section = "Effects",
-        .tooltip = "Controls the saturation of the improved glow for emissive sprites.",
+        .tooltip = "Controls the saturation of the modified glow for emissive sprites.",
+        .max = 100.f,
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "FxEmissivesGlow",
+        .binding = &shader_injection.Custom_Emissives_Glow,
+        .default_value = 50.f,
+        .label = "Emissives Glow",
+        .section = "Effects",
+        .tooltip = "Increase or decrease glow for emissive world surfaces.",
+        .max = 100.f,
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "FxEmissivesGlowContrast",
+        .binding = &shader_injection.Custom_Emissives_Glow_Contrast,
+        .default_value = 50.f,
+        .label = "Emissives Glow Contrast",
+        .section = "Effects",
+        .tooltip = "Controls the contrast of the modified glow for emissive world surfaces.",
+        .max = 100.f,
+        .parse = [](float value) { return value * 0.02f; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "FxEmissivesGlowSaturation",
+        .binding = &shader_injection.Custom_Emissives_Glow_Saturation,
+        .default_value = 50.f,
+        .label = "Emissives Glow Saturation",
+        .section = "Effects",
+        .tooltip = "Controls the saturation of the modified glow for emissive world surfaces.",
         .max = 100.f,
         .parse = [](float value) { return value * 0.02f; },
     },
@@ -436,15 +325,13 @@ renodx::utils::settings::Settings settings = {
         renodx::utils::settings::UpdateSetting("toneMapType", 0.f);
         renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
         renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
-        renodx::utils::settings::UpdateSetting("colorGradeExposure", 1.f);
-        renodx::utils::settings::UpdateSetting("colorGradeHighlights", 50.f);
-        renodx::utils::settings::UpdateSetting("colorGradeShadows", 50.f);
-        renodx::utils::settings::UpdateSetting("colorGradeContrast", 50.f);
-        renodx::utils::settings::UpdateSetting("colorGradeSaturation", 50.f);
         renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
+        renodx::utils::settings::UpdateSetting("FxEmissivesGlow", 50.f);
+        renodx::utils::settings::UpdateSetting("FxEmissivesGlowContrast", 50.f);
+        renodx::utils::settings::UpdateSetting("FxEmissivesGlowSaturation", 50.f);
         },
     },
     new renodx::utils::settings::Setting{
@@ -457,15 +344,13 @@ renodx::utils::settings::Settings settings = {
         renodx::utils::settings::UpdateSetting("toneMapType", 0.f);
         renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
         renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
-        renodx::utils::settings::UpdateSetting("colorGradeExposure", 1.f);
-        renodx::utils::settings::UpdateSetting("colorGradeHighlights", 50.f);
-        renodx::utils::settings::UpdateSetting("colorGradeShadows", 50.f);
-        renodx::utils::settings::UpdateSetting("colorGradeContrast", 50.f);
-        renodx::utils::settings::UpdateSetting("colorGradeSaturation", 50.f);
         renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
+        renodx::utils::settings::UpdateSetting("FxEmissivesGlow", 50.f);
+        renodx::utils::settings::UpdateSetting("FxEmissivesGlowContrast", 50.f);
+        renodx::utils::settings::UpdateSetting("FxEmissivesGlowSaturation", 50.f);
         },
     },
 };
@@ -486,21 +371,19 @@ const std::unordered_map<std::string, reshade::api::format> UPGRADE_TARGETS = {
 };
 
 void OnPresetOff() {
-     renodx::utils::settings::UpdateSetting("toneMapType", 0.f);
-     renodx::utils::settings::UpdateSetting("toneMapPeakNits", 203.f);
-     renodx::utils::settings::UpdateSetting("toneMapGameNits", 203.f);
-     renodx::utils::settings::UpdateSetting("toneMapUINits", 203.f);
-     renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
-     renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
-     renodx::utils::settings::UpdateSetting("colorGradeExposure", 1.f);
-     renodx::utils::settings::UpdateSetting("colorGradeHighlights", 50.f);
-     renodx::utils::settings::UpdateSetting("colorGradeShadows", 50.f);
-     renodx::utils::settings::UpdateSetting("colorGradeContrast", 50.f);
-     renodx::utils::settings::UpdateSetting("colorGradeSaturation", 50.f);
-     renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
-     renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
-     renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
-     renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
+    renodx::utils::settings::UpdateSetting("toneMapType", 0.f);
+    renodx::utils::settings::UpdateSetting("toneMapPeakNits", 203.f);
+    renodx::utils::settings::UpdateSetting("toneMapGameNits", 203.f);
+    renodx::utils::settings::UpdateSetting("toneMapUINits", 203.f);
+    renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
+    renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
+    renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
+    renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
+    renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
+    renodx::utils::settings::UpdateSetting("FxSpritesGlowSaturation", 50.f);
+    renodx::utils::settings::UpdateSetting("FxEmissivesGlow", 50.f);
+    renodx::utils::settings::UpdateSetting("FxEmissivesGlowContrast", 50.f);
+    renodx::utils::settings::UpdateSetting("FxEmissivesGlowSaturation", 50.f);
 }
 
 bool fired_on_init_swapchain = false;
