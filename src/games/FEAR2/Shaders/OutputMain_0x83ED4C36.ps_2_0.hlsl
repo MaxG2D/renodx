@@ -38,7 +38,7 @@ float4 main(PS_INPUT IN) : COLOR0
 	//float3 hdrColor = weightedColor;
 	//float3 hdrColor = lerp(sceneColor, safeBloom, log10(1 + 1.0));
 	//float3 hdrColor = sceneColor + (safeBloom * 0.075);
-	float3 hdrColor = lerp(sceneColor + (safeBloom * 0.075), weightedColor, 0.5);
+	float3 hdrColor = mad(safeBloom, 0.0375f, (sceneColor + weightedColor) * 0.5f);
 
     // Exponential tonemapping from the original shader.
     float exposure = k_vHDRToneMapParams.z;
@@ -52,13 +52,19 @@ float4 main(PS_INPUT IN) : COLOR0
     // r0 = ToneMap.x * (ToneMap.y * exposed - hdrColor) + hdrColor
     float blendFactor = k_vHDRToneMapParams.x;
     float3 finalColor = lerp(hdrColor, tonemappedColor, blendFactor);
+    // Linearized 18% gray gain, calibrated for unit exposure.
+    float midGrayCompensation = lerp(
+        1.0f,
+        k_vHDRToneMapParams.y * exposure * 0.918f,
+        blendFactor);
+    float3 matchedHDRColor = hdrColor * midGrayCompensation;
     float mode_is_custom = step(0.5f, RENODX_TONE_MAP_TYPE);
     float mode_is_filmic = step(1.5f, RENODX_TONE_MAP_TYPE);
-    float3 outputColor = lerp(saturate(finalColor), hdrColor, mode_is_custom);
+    float3 outputColor = lerp(saturate(finalColor), matchedHDRColor, mode_is_custom);
     outputColor = lerp(
         outputColor,
         Fear2PseudoRenoDRT::Filmic(
-            hdrColor,
+            matchedHDRColor,
             RENODX_PEAK_WHITE_NITS,
             RENODX_DIFFUSE_WHITE_NITS,
             RENODX_TONE_MAP_HUE_SHIFT,
