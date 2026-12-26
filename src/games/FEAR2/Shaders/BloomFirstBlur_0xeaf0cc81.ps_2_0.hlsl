@@ -22,7 +22,7 @@ float4 main(PS_INPUT IN) : COLOR0
     float4 sample1 = tex2D(sSourceScreenSampler, IN.uv1);
     float4 sample2 = tex2D(sSourceScreenSampler, IN.uv2);
     float4 sample3 = tex2D(sSourceScreenSampler, IN.uv3);
-    float4 finalColor = min(sample0 + sample1 + sample2 + sample3, 8) * 0.25;
+    float4 finalColor = max(min(sample0 + sample1 + sample2 + sample3, 8.0f) * 0.25f, 0.0f);
 
     return finalColor;
 }

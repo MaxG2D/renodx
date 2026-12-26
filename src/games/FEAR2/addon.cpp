@@ -134,17 +134,6 @@ renodx::utils::settings::Settings settings = {
         .max = 500.f,
     },
     new renodx::utils::settings::Setting{
-        .key = "GammaCorrection",
-        .binding = &shader_injection.gamma_correction,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
-        .label = "Gamma Correction",
-        .section = "Tone Mapping",
-        .tooltip = "Emulates a display EOTF.",
-        .labels = {"Off", "2.2", "BT.1886"},
-        .is_visible = []() { return current_settings_mode >= 1; },
-    },
-    new renodx::utils::settings::Setting{
         .key = "ToneMapHueShift",
         .binding = &shader_injection.tone_map_hue_shift,
         .default_value = 50.f,
@@ -178,46 +167,6 @@ renodx::utils::settings::Settings settings = {
         .max = 100.f,
         .is_enabled = []() { return shader_injection.tone_map_type > 0; },
         .parse = [](float value) { return value * 0.01f; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "IntermediateDecoding",
-        .binding = &shader_injection.intermediate_encoding,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 1.f,
-        .label = "Intermediate Encoding",
-        .section = "Display Output",
-        .labels = {"Auto", "None", "SRGB", "2.2", "2.4"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .parse = [](float value) {
-            if (value == 0) return shader_injection.gamma_correction + 1.f;
-            return value - 1.f; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "SwapChainDecoding",
-        .binding = &shader_injection.swap_chain_decoding,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 1.f,
-        .label = "Swapchain Decoding",
-        .section = "Display Output",
-        .labels = {"Auto", "None", "SRGB", "2.2", "2.4"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 1; },
-        .parse = [](float value) {
-            if (value == 0) return shader_injection.intermediate_encoding;
-            return value - 1.f; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "SwapChainGammaCorrection",
-        .binding = &shader_injection.swap_chain_gamma_correction,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 1.f,
-        .label = "Gamma Correction",
-        .section = "Display Output",
-        .labels = {"None", "2.2", "2.4"},
-        .is_enabled = []() { return shader_injection.tone_map_type >= 0; },
-        .is_visible = []() { return current_settings_mode >= 2; },
-        //.is_visible = []() { return false; }, // It needs to be set explicitly for non-vanilla tonemappers only, so it's hidden for users.
     },
     new renodx::utils::settings::Setting{
         .key = "FxSpritesGlow",
@@ -287,8 +236,6 @@ renodx::utils::settings::Settings settings = {
     .tint = 0xE50067,
     .on_change = []() {
         renodx::utils::settings::UpdateSetting("toneMapType", 0.f);
-        renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
-        renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
         renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
@@ -306,8 +253,6 @@ renodx::utils::settings::Settings settings = {
     .tint = 0x3FD9B9,
     .on_change = []() {
         renodx::utils::settings::UpdateSetting("toneMapType", 0.f);
-        renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
-        renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
         renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
         renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
@@ -339,8 +284,6 @@ void OnPresetOff() {
     renodx::utils::settings::UpdateSetting("toneMapPeakNits", 203.f);
     renodx::utils::settings::UpdateSetting("toneMapGameNits", 203.f);
     renodx::utils::settings::UpdateSetting("toneMapUINits", 203.f);
-    renodx::utils::settings::UpdateSetting("toneMapGammaCorrection", 0);
-    renodx::utils::settings::UpdateSetting("SwapChainGammaCorrection", 0);
     renodx::utils::settings::UpdateSetting("colorGradeLUTStrength", 100.f);
     renodx::utils::settings::UpdateSetting("FxSpritesGlow", 50.f);
     renodx::utils::settings::UpdateSetting("FxSpritesGlowContrast", 50.f);
@@ -419,7 +362,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
         renodx::mods::shader::expected_constant_buffer_space = 50;
         renodx::mods::shader::expected_constant_buffer_index = 13;
         renodx::mods::shader::allow_multiple_push_constants = true;
-        renodx::mods::shader::constant_buffer_offset = 7 * 4;
+        renodx::mods::shader::constant_buffer_offset = 8 * 4;
 
         renodx::mods::swapchain::expected_constant_buffer_index = 13;
         renodx::mods::swapchain::expected_constant_buffer_space = 50;
